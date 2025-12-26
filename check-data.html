@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>检查学生数据</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        button {
+            background-color: #2196F3;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            text-align: center;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 16px;
+            margin: 4px 2px;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        button:hover {
+            background-color: #1976D2;
+        }
+        .danger {
+            background-color: #f44336;
+        }
+        .danger:hover {
+            background-color: #d32f2f;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 10px;
+            background-color: #f1f1f1;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+        .warning {
+            color: #d32f2f;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>检查学生数据工具</h1>
+    
+    <button onclick="checkStudentData()">检查学生数据</button>
+    <button onclick="clearStudentData()" class="danger">清除所有学生数据</button>
+    
+    <div id="result" class="result"></div>
+    
+    <script>
+        function checkStudentData() {
+            const resultDiv = document.getElementById('result');
+            let output = '';
+            
+            output += '=== 检查学生数据 ===\n\n';
+            
+            // 1. 检查注册的家庭数据
+            const familiesData = localStorage.getItem('ai_bridge_registered_families');
+            if (familiesData) {
+                const families = JSON.parse(familiesData);
+                output += `找到 ${families.length} 个注册的家庭账户:\n`;
+                families.forEach((family, index) => {
+                    output += `${index + 1}. 学生姓名: ${family.studentName}\n`;
+                    output += `   家长姓名: ${family.parentName}\n`;
+                    output += `   密码: ${family.password || '未设置'}\n`;
+                    output += `   入驻时间: ${family.timestamp}\n`;
+                    output += `   ID: ${family.id}\n\n`;
+                });
+            } else {
+                output += '未找到注册的家庭数据\n\n';
+            }
+            
+            // 2. 检查其他学生相关数据
+            const allKeys = Object.keys(localStorage);
+            const studentDataKeys = allKeys.filter(key => 
+                key.startsWith('self_ratings_') || 
+                key.startsWith('peer_ratings_') || 
+                key.startsWith('teacher_ratings_') ||
+                key.startsWith('teacher_comments_') ||
+                key.startsWith('peer_ratings_from_')
+            );
+            
+            output += `找到 ${studentDataKeys.length} 个学生数据项:\n`;
+            studentDataKeys.forEach(key => {
+                output += `- ${key}\n`;
+            });
+            
+            resultDiv.textContent = output;
+        }
+        
+        function clearStudentData() {
+            const resultDiv = document.getElementById('result');
+            let output = '';
+            
+            output += '=== 清除所有学生数据 ===\n\n';
+            
+            // 1. 清除注册的家庭数据
+            const familiesData = localStorage.getItem('ai_bridge_registered_families');
+            if (familiesData) {
+                const families = JSON.parse(familiesData);
+                output += `将要删除 ${families.length} 个注册的家庭账户:\n`;
+                families.forEach((family, index) => {
+                    output += `${index + 1}. 学生姓名: ${family.studentName}\n`;
+                    output += `   家长姓名: ${family.parentName}\n`;
+                    output += `   密码: ${family.password || '未设置'}\n`;
+                    output += `   入驻时间: ${family.timestamp}\n\n`;
+                });
+            } else {
+                output += '未找到注册的家庭数据\n\n';
+            }
+            
+            // 执行清除
+            localStorage.removeItem('ai_bridge_registered_families');
+            output += '✓ 已清除注册的家庭数据\n\n';
+            
+            // 2. 清除所有学生的自评数据
+            const allKeys = Object.keys(localStorage);
+            const studentDataKeys = allKeys.filter(key => 
+                key.startsWith('self_ratings_') || 
+                key.startsWith('peer_ratings_') || 
+                key.startsWith('teacher_ratings_') ||
+                key.startsWith('teacher_comments_') ||
+                key.startsWith('peer_ratings_from_')
+            );
+            
+            output += `将要删除 ${studentDataKeys.length} 个学生数据项:\n`;
+            studentDataKeys.forEach(key => {
+                output += `- ${key}\n`;
+                localStorage.removeItem(key);
+            });
+            
+            output += `\n✓ 总共清除了 ${studentDataKeys.length + 1} 项数据\n`;
+            output += '✓ 所有学生相关数据已清除完成！\n';
+            
+            resultDiv.textContent = output;
+        }
+    </script>
+</body>
+</html>

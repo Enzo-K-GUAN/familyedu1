@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>检查默认账户</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .danger {
+            background-color: #f44336;
+        }
+        .danger:hover {
+            background-color: #d32f2f;
+        }
+        pre {
+            background-color: #f1f1f1;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+        .account {
+            background-color: #e3f2fd;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 4px solid #2196F3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>检查和修改默认账户</h1>
+        <p>这个工具可以查看、修改和重置系统中的默认账户信息。</p>
+        
+        <button onclick="checkDefaultAccounts()">检查默认账户</button>
+        <button onclick="updateDefaultPasswords()" class="danger">更新默认账户密码为12345678</button>
+        <button onclick="deleteDefaultAccounts()" class="danger">删除默认账户</button>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        function checkDefaultAccounts() {
+            const families = JSON.parse(localStorage.getItem('ai_bridge_registered_families') || '[]');
+            const defaultAccounts = families.filter(family => 
+                family.studentName === '张华' || family.studentName === '李明'
+            );
+            
+            let html = '<h2>默认账户信息：</h2>';
+            
+            if (defaultAccounts.length === 0) {
+                html += '<p>没有找到默认账户</p>';
+            } else {
+                defaultAccounts.forEach(account => {
+                    html += `
+                        <div class="account">
+                            <h3>${account.studentName}</h3>
+                            <p><strong>家长姓名:</strong> ${account.parentName}</p>
+                            <p><strong>密码:</strong> ${account.password}</p>
+                            <p><strong>ID:</strong> ${account.id}</p>
+                            <p><strong>创建时间:</strong> ${account.timestamp}</p>
+                        </div>
+                    `;
+                });
+            }
+            
+            document.getElementById('result').innerHTML = html;
+        }
+        
+        function updateDefaultPasswords() {
+            const families = JSON.parse(localStorage.getItem('ai_bridge_registered_families') || '[]');
+            let updated = false;
+            
+            // 更新张华的密码
+            const zhangHuaIndex = families.findIndex(family => family.studentName === '张华');
+            if (zhangHuaIndex !== -1) {
+                families[zhangHuaIndex].password = '12345678';
+                updated = true;
+            }
+            
+            // 更新李明的密码
+            const liMingIndex = families.findIndex(family => family.studentName === '李明');
+            if (liMingIndex !== -1) {
+                families[liMingIndex].password = '12345678';
+                updated = true;
+            }
+            
+            if (updated) {
+                localStorage.setItem('ai_bridge_registered_families', JSON.stringify(families));
+                document.getElementById('result').innerHTML = `
+                    <div class="account">
+                        <h3>更新成功</h3>
+                        <p>默认账户的密码已更新为 12345678</p>
+                    </div>
+                `;
+                checkDefaultAccounts();
+            } else {
+                document.getElementById('result').innerHTML = `
+                    <div class="account">
+                        <h3>未找到默认账户</h3>
+                        <p>系统中没有找到张华或李明的账户</p>
+                    </div>
+                `;
+            }
+        }
+        
+        function deleteDefaultAccounts() {
+            const families = JSON.parse(localStorage.getItem('ai_bridge_registered_families') || '[]');
+            const filteredFamilies = families.filter(family => 
+                family.studentName !== '张华' && family.studentName !== '李明'
+            );
+            
+            if (filteredFamilies.length < families.length) {
+                localStorage.setItem('ai_bridge_registered_families', JSON.stringify(filteredFamilies));
+                document.getElementById('result').innerHTML = `
+                    <div class="account">
+                        <h3>删除成功</h3>
+                        <p>默认账户已删除，刷新主页面后将重新创建</p>
+                    </div>
+                `;
+            } else {
+                document.getElementById('result').innerHTML = `
+                    <div class="account">
+                        <h3>未找到默认账户</h3>
+                        <p>系统中没有找到张华或李明的账户</p>
+                    </div>
+                `;
+            }
+        }
+        
+        // 页面加载时自动检查默认账户
+        window.onload = function() {
+            checkDefaultAccounts();
+        };
+    </script>
+</body>
+</html>

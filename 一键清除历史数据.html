@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>一键清除所有历史数据</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #e53e3e;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        button {
+            background-color: #e53e3e;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            margin: 10px 0;
+            width: 100%;
+        }
+        button:hover {
+            background-color: #c53030;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 6px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 12px;
+            display: none;
+        }
+        .success {
+            background-color: #f0fff4;
+            color: #22543d;
+            border: 1px solid #9ae6b4;
+        }
+        .warning {
+            background-color: #fffbf0;
+            color: #744210;
+            border: 1px solid #fbd38d;
+        }
+        .info {
+            background-color: #ebf8ff;
+            color: #2a4e7c;
+            border: 1px solid #90cdf4;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧹 一键清除所有历史数据</h1>
+        
+        <p style="text-align: center; margin-bottom: 30px; color: #718096;">
+            点击下面的按钮，将彻底清除所有历史数据，包括学生信息、作品数据等
+        </p>
+        
+        <button onclick="clearAllData()">🗑️ 彻底清除所有历史数据</button>
+        <button onclick="forceReload()" style="background-color: #4299e1;">🔄 强制刷新页面</button>
+        
+        <div id="result" class="result"></div>
+    </div>
+
+    <script>
+        function showResult(message, type = 'success') {
+            const resultDiv = document.getElementById('result');
+            resultDiv.textContent = message;
+            resultDiv.className = `result ${type}`;
+            resultDiv.style.display = 'block';
+        }
+        
+        function clearAllData() {
+            let output = '=== 开始清除所有历史数据 ===\n\n';
+            
+            // 1. 清除localStorage中的所有数据
+            output += '1. 清除localStorage数据:\n';
+            const keysBefore = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                keysBefore.push(localStorage.key(i));
+            }
+            
+            output += `   发现 ${keysBefore.length} 个存储项:\n`;
+            keysBefore.forEach(key => {
+                output += `   - ${key}\n`;
+            });
+            
+            localStorage.clear();
+            output += '   ✓ 已清除所有localStorage数据\n\n';
+            
+            // 2. 清除sessionStorage
+            output += '2. 清除sessionStorage数据:\n';
+            sessionStorage.clear();
+            output += '   ✓ 已清除所有sessionStorage数据\n\n';
+            
+            // 3. 尝试清除IndexedDB
+            output += '3. 清除IndexedDB数据:\n';
+            if (window.indexedDB) {
+                const databases = indexedDB.databases ? indexedDB.databases() : Promise.resolve([]);
+                databases.then(dbList => {
+                    if (dbList.length > 0) {
+                        output += `   找到 ${dbList.length} 个数据库:\n`;
+                        dbList.forEach(db => {
+                            output += `   - ${db.name}\n`;
+                            indexedDB.deleteDatabase(db.name);
+                        });
+                        output += '   ✓ 已请求删除所有IndexedDB数据库\n\n';
+                    } else {
+                        output += '   未找到IndexedDB数据库\n\n';
+                    }
+                    
+                    // 4. 尝试清除Service Worker缓存
+                    output += '4. 清除Service Worker缓存:\n';
+                    if ('caches' in window) {
+                        caches.keys().then(names => {
+                            if (names.length > 0) {
+                                output += `   找到 ${names.length} 个缓存:\n`;
+                                names.forEach(name => {
+                                    output += `   - ${name}\n`;
+                                    caches.delete(name);
+                                });
+                                output += '   ✓ 已清除所有缓存\n\n';
+                            } else {
+                                output += '   未找到缓存\n\n';
+                            }
+                            
+                            output += '=== 数据清除完成 ===\n';
+                            output += '\n请点击"强制刷新页面"按钮，确保所有缓存数据被清除';
+                            showResult(output, 'success');
+                        });
+                    } else {
+                        output += '   浏览器不支持Cache API\n\n';
+                        output += '=== 数据清除完成 ===\n';
+                        output += '\n请点击"强制刷新页面"按钮，确保所有缓存数据被清除';
+                        showResult(output, 'success');
+                    }
+                }).catch(error => {
+                    output += `   清除IndexedDB时出错: ${error.message}\n\n`;
+                    output += '=== 数据清除完成（部分成功） ===\n';
+                    output += '\n请点击"强制刷新页面"按钮，确保所有缓存数据被清除';
+                    showResult(output, 'warning');
+                });
+            } else {
+                output += '   浏览器不支持IndexedDB\n\n';
+                
+                // 4. 尝试清除Service Worker缓存
+                output += '4. 清除Service Worker缓存:\n';
+                if ('caches' in window) {
+                    caches.keys().then(names => {
+                        if (names.length > 0) {
+                            output += `   找到 ${names.length} 个缓存:\n`;
+                            names.forEach(name => {
+                                output += `   - ${name}\n`;
+                                caches.delete(name);
+                            });
+                            output += '   ✓ 已清除所有缓存\n\n';
+                        } else {
+                            output += '   未找到缓存\n\n';
+                        }
+                        
+                        output += '=== 数据清除完成 ===\n';
+                        output += '\n请点击"强制刷新页面"按钮，确保所有缓存数据被清除';
+                        showResult(output, 'success');
+                    });
+                } else {
+                    output += '   浏览器不支持Cache API\n\n';
+                    output += '=== 数据清除完成 ===\n';
+                    output += '\n请点击"强制刷新页面"按钮，确保所有缓存数据被清除';
+                    showResult(output, 'success');
+                }
+            }
+        }
+        
+        function forceReload() {
+            showResult('正在强制刷新页面，清除所有缓存...', 'info');
+            
+            // 尝试清除Service Worker
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.getRegistrations().then(registrations => {
+                    registrations.forEach(registration => {
+                        registration.unregister();
+                    });
+                });
+            }
+            
+            // 强制刷新，忽略缓存
+            setTimeout(() => {
+                window.location.reload(true);
+            }, 1000);
+        }
+    </script>
+</body>
+</html>

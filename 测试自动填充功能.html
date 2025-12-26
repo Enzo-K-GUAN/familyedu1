@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>测试自动填充功能</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .danger {
+            background-color: #f44336;
+        }
+        .danger:hover {
+            background-color: #d32f2f;
+        }
+        pre {
+            background-color: #f1f1f1;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+        .account {
+            background-color: #e3f2fd;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 4px solid #2196F3;
+        }
+        .info {
+            background-color: #e8f5e9;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 4px solid #4CAF50;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>测试自动填充功能</h1>
+        <p>这个工具用于测试学生登录页面的自动填充功能。</p>
+        
+        <button onclick="clearRegisteredFamilies()">清除所有注册家庭</button>
+        <button onclick="checkRegisteredFamilies()">检查注册家庭</button>
+        <button onclick="simulateAutoFill()">模拟自动填充</button>
+        <button onclick="openStudentLogin()">打开学生登录页面</button>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        function clearRegisteredFamilies() {
+            localStorage.removeItem('ai_bridge_registered_families');
+            document.getElementById('result').innerHTML = `
+                <div class="info">
+                    <h3>清除成功</h3>
+                    <p>所有注册家庭已清除，现在可以测试自动填充功能</p>
+                </div>
+            `;
+        }
+        
+        function checkRegisteredFamilies() {
+            const families = JSON.parse(localStorage.getItem('ai_bridge_registered_families') || '[]');
+            
+            let html = '<h2>当前注册家庭：</h2>';
+            
+            if (families.length === 0) {
+                html += '<p>没有找到任何注册家庭</p>';
+                html += '<p>这种情况下，自动填充应该使用硬编码的默认值（张华/张华家长）</p>';
+            } else {
+                families.forEach(account => {
+                    html += `
+                        <div class="account">
+                            <h3>${account.studentName}</h3>
+                            <p><strong>家长姓名:</strong> ${account.parentName}</p>
+                            <p><strong>密码:</strong> ${account.password}</p>
+                            <p><strong>ID:</strong> ${account.id}</p>
+                            <p><strong>创建时间:</strong> ${account.timestamp}</p>
+                        </div>
+                    `;
+                });
+            }
+            
+            document.getElementById('result').innerHTML = html;
+        }
+        
+        function simulateAutoFill() {
+            const defaultAccountsVisible = localStorage.getItem('defaultAccountsVisible') !== 'false';
+            const registeredFamilies = JSON.parse(localStorage.getItem('ai_bridge_registered_families') || '[]');
+            
+            // 查找默认学生账户（优先查找张华，其次是李明）
+            const defaultStudent = registeredFamilies.find((family) => 
+                family.id === 'default-zhanghua' || family.studentName === '张华'
+            ) || registeredFamilies.find((family) => 
+                family.id === 'default-liming' || family.studentName === '李明'
+            );
+            
+            let html = '<h2>自动填充模拟结果：</h2>';
+            
+            if (defaultStudent) {
+                html += `
+                    <div class="account">
+                        <h3>找到默认账户</h3>
+                        <p><strong>学生姓名:</strong> ${defaultStudent.studentName}</p>
+                        <p><strong>家长姓名:</strong> ${defaultStudent.parentName}</p>
+                        <p><strong>密码:</strong> ${defaultStudent.password}</p>
+                    </div>
+                `;
+            } else {
+                html += `
+                    <div class="account">
+                        <h3>使用硬编码默认值</h3>
+                        <p><strong>学生姓名:</strong> 张华</p>
+                        <p><strong>家长姓名:</strong> 张华家长</p>
+                        <p><strong>密码:</strong> 12345678（或记住的密码）</p>
+                    </div>
+                `;
+            }
+            
+            html += `<p><strong>默认账户可见性:</strong> ${defaultAccountsVisible ? '可见' : '隐藏'}</p>`;
+            
+            document.getElementById('result').innerHTML = html;
+        }
+        
+        function openStudentLogin() {
+            // 打开学生登录页面
+            window.open('http://localhost:3001/', '_blank');
+        }
+        
+        // 页面加载时自动检查注册家庭
+        window.onload = function() {
+            checkRegisteredFamilies();
+        };
+    </script>
+</body>
+</html>
